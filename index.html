@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Good Coffee · Bay Area</title>
+
+  <!-- Apply theme before paint to prevent flash -->
+  <script>
+    (function() {
+      var saved = localStorage.getItem('gcTheme');
+      if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
+
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/markers.css" />
+  <link rel="stylesheet" href="css/panel.css" />
+</head>
+<body>
+
+  <header id="app-header">
+    <div class="header-brand">
+      <span class="brand-icon" aria-hidden="true">☕</span>
+      <span class="brand-name">Good Coffee</span>
+      <span class="brand-sub">Bay Area</span>
+    </div>
+    <div class="header-search">
+      <input type="search" id="search-input"
+             placeholder="Search cafes, neighborhoods…"
+             aria-label="Search cafes" />
+    </div>
+    <button id="theme-toggle" class="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
+      <span class="icon-sun" aria-hidden="true">☀️</span>
+      <span class="icon-moon" aria-hidden="true">🌙</span>
+    </button>
+  </header>
+
+  <div id="loading-bar" class="loading-bar hidden" role="status" aria-live="polite">
+    <div class="loading-fill" id="loading-fill"></div>
+    <span class="loading-label" id="loading-label">Searching area 0 of 45…</span>
+  </div>
+
+  <main id="app-main">
+
+    <!-- Sidebar -->
+    <aside id="sidebar" aria-label="Cafe list">
+      <!-- Mobile drag handle -->
+      <div id="sidebar-handle" class="sidebar-handle" role="button"
+           aria-label="Expand or collapse cafe list" tabindex="0">
+        <div class="handle-bar"></div>
+      </div>
+
+      <div id="filter-bar">
+        <div class="filter-row">
+          <label for="rating-filter" class="filter-label">Min</label>
+          <input type="range" id="rating-filter"
+                 min="4.0" max="5.0" step="0.1" value="4.0"
+                 aria-label="Minimum rating" />
+          <span id="rating-value" class="filter-value">4.0★</span>
+        </div>
+        <div class="filter-row filter-row-controls">
+          <label class="toggle-label">
+            <input type="checkbox" id="open-now-filter" />
+            <span>Open now</span>
+          </label>
+          <select id="area-filter" aria-label="Filter by area">
+            <option value="all">All Areas</option>
+            <option value="sf">San Francisco</option>
+            <option value="eastbay">East Bay</option>
+            <option value="peninsula">Peninsula</option>
+            <option value="southbay">South Bay</option>
+            <option value="northbay">North Bay</option>
+          </select>
+          <select id="sort-select" aria-label="Sort cafes">
+            <option value="rating">Top Rated</option>
+            <option value="name">Name A–Z</option>
+            <option value="distance">Nearest</option>
+          </select>
+        </div>
+        <div id="result-count" class="result-count" aria-live="polite">
+          Finding cafes…
+        </div>
+      </div>
+
+      <div id="cafe-list" role="list" aria-label="Cafe results">
+        <!-- .cafe-card elements injected by sidebar.js -->
+      </div>
+    </aside>
+
+    <!-- Map -->
+    <div id="map-container">
+      <div id="map" role="application" aria-label="Bay Area cafe map"></div>
+
+      <!-- API key missing overlay -->
+      <div id="api-key-overlay" class="api-key-overlay hidden">
+        <div class="overlay-card">
+          <div class="overlay-icon">☕</div>
+          <h2>Setup Required</h2>
+          <p>Add your Google Maps API key to <code>js/config.js</code> to load the map.</p>
+          <ol>
+            <li>Go to <strong>console.cloud.google.com</strong></li>
+            <li>Enable <strong>Maps JavaScript API</strong> and <strong>Places API</strong></li>
+            <li>Create a credential and copy the key</li>
+            <li>Open <code>js/config.js</code> and replace <code>YOUR_GOOGLE_MAPS_API_KEY_HERE</code></li>
+          </ol>
+          <button onclick="document.getElementById('api-key-overlay').classList.add('hidden')"
+                  class="btn btn-primary">Dismiss</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Detail panel -->
+    <aside id="detail-panel" class="detail-panel" role="dialog"
+           aria-modal="true" aria-labelledby="panel-name" aria-hidden="true">
+      <button id="panel-close" class="panel-close" aria-label="Close cafe details">✕</button>
+
+      <div id="photo-carousel" class="photo-carousel">
+        <img id="panel-photo-main" class="photo-main" src="" alt="" />
+        <div id="panel-photo-thumbs" class="photo-thumbs"></div>
+      </div>
+
+      <div class="panel-body">
+        <h2 id="panel-name" class="panel-name"></h2>
+
+        <div id="panel-rating" class="panel-rating"></div>
+
+        <!-- Status badges row -->
+        <div id="panel-badges" class="badge-row"></div>
+
+        <p id="panel-address" class="panel-address"></p>
+        <p id="panel-phone" class="panel-phone"></p>
+
+        <div id="panel-hours" class="panel-hours"></div>
+
+        <div id="panel-actions" class="panel-actions"></div>
+      </div>
+
+      <!-- Skeleton loader (shown while getDetails is in-flight) -->
+      <div id="panel-skeleton" class="panel-skeleton hidden">
+        <div class="skeleton-line sk-long"></div>
+        <div class="skeleton-line sk-short"></div>
+        <div class="skeleton-line sk-long"></div>
+        <div class="skeleton-line sk-short"></div>
+        <div class="skeleton-line sk-medium"></div>
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- MarkerClusterer from CDN -->
+  <script src="https://unpkg.com/@googlemaps/markerclusterer/dist/index.min.js"></script>
+
+  <!-- App scripts (order matters) -->
+  <script src="js/config.js"></script>
+  <script src="js/mapStyles.js"></script>
+  <script src="js/chains.js"></script>
+  <script src="js/searchZones.js"></script>
+  <script src="js/cafeStore.js"></script>
+  <script src="js/wifi.js"></script>
+  <script src="js/placesSearch.js"></script>
+  <script src="js/markers.js"></script>
+  <script src="js/sidebar.js"></script>
+  <script src="js/detailPanel.js"></script>
+  <script src="js/filters.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/app.js"></script>
+
+  <!-- Google Maps loaded last; callback=initApp triggers app init -->
+  <script>
+    // Build Maps script tag dynamically using config key
+    (function() {
+      if (!window.CONFIG || !CONFIG.GOOGLE_MAPS_API_KEY ||
+          CONFIG.GOOGLE_MAPS_API_KEY === 'YOUR_GOOGLE_MAPS_API_KEY_HERE') {
+        document.getElementById('api-key-overlay').classList.remove('hidden');
+        return;
+      }
+      var s = document.createElement('script');
+      s.async = true;
+      s.defer = true;
+      s.src = 'https://maps.googleapis.com/maps/api/js' +
+        '?key=' + encodeURIComponent(CONFIG.GOOGLE_MAPS_API_KEY) +
+        '&libraries=places,marker' +
+        '&v=weekly' +
+        '&callback=initApp';
+      s.onerror = function() {
+        document.getElementById('api-key-overlay').classList.remove('hidden');
+      };
+      document.body.appendChild(s);
+    })();
+  </script>
+
+</body>
+</html>
