@@ -1,5 +1,7 @@
 # Good Coffee · Bay Area
 
+🌐 **Live:** https://asaphschu.github.io/good-coffee-bay-area/
+
 An interactive map of independent (non-chain) cafes across the San Francisco Bay Area, filtered to 4.0+ stars on Google Maps. Built as a pure static web app — no server, no build step.
 
 ---
@@ -28,7 +30,9 @@ An interactive map of independent (non-chain) cafes across the San Francisco Bay
 
 **Restrict your key (important):**
 - Under **Application restrictions** → select **HTTP referrers**
-- Add `localhost` (for local use) and your domain if you deploy
+- Add these referrers:
+  - `localhost` (for local development)
+  - `https://asaphschu.github.io/*` (for the live GitHub Pages site)
 - Under **API restrictions** → select **Restrict key** → choose Maps JavaScript API + Places API
 
 ### 2. Add the key to the app
@@ -137,8 +141,14 @@ js/
 
 ## Deployment
 
-To share the map online, drag the entire project folder to:
-- [Netlify Drop](https://app.netlify.com/drop) — instant, free
-- [GitHub Pages](https://pages.github.com/) — push to a repo, enable Pages
+This app is already live on **GitHub Pages** at:
+> https://asaphschu.github.io/good-coffee-bay-area/
 
-Make sure to update your API key's HTTP referrer restriction to match your deployed domain.
+To deploy updates, simply push to the `main` branch:
+```bash
+git add -p
+git commit -m "your message"
+git push
+```
+
+GitHub Pages will serve the updated files within seconds.
